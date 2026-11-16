@@ -128,23 +128,29 @@ only once you approve.
 
 **How it works**
 
-1. **Staging.** If you name files, it stages exactly those. If something is already staged,
-   it uses that as is. Otherwise it groups your changes by area and asks whether to stage
-   everything or one group at a time. It always stages explicit paths and never runs
-   `git add .` or `git add -A`. It leaves out secrets, local config such as `.env*`, and
-   build caches, and tells you what it skipped.
+1. **Picking the change set.** If you name files, it uses exactly those. If something is
+   already staged, it uses that as is. Otherwise it takes your changed files. It always
+   stages explicit paths and never runs `git add .` or `git add -A`. It leaves out secrets,
+   local config such as `.env*`, and build caches, and tells you what it skipped.
 2. **Learning the convention.** It checks, in priority order: a commitlint config, commit
    rules in `CLAUDE.md`, and the style of the last 20 commits. If none of those apply, it
    uses [Conventional Commits](https://www.conventionalcommits.org/)
    (`feat`, `fix`, `docs`, `refactor`, ...).
-3. **Writing the message.** It picks a scope only when one already exists in the history,
+3. **Splitting by topic.** If the changes cover unrelated topics, such as a feature plus an
+   unrelated fix or edits to independent areas, it proposes one commit per topic, ordered so
+   each builds on the last. A change stays together with its own tests and docs, and it never
+   splits on file count alone. It splits by whole file, and it won't split a staged set where
+   you staged only some hunks of a file.
+4. **Writing the message.** It picks a scope only when one already exists in the history,
    adds a body only when the *why* isn't obvious from the diff, and keeps the header to
    about 50 characters (72 at most). It adds no `Co-Authored-By` or other attribution
    trailers.
-4. **Confirming.** It shows the branch, the number of files, and the full message, and
-   waits for you to pick **Commit** or **Edit**.
-5. **Handling failures.** If a commit hook rejects the message, it fixes the message and
+5. **Confirming.** It shows the branch, the number of files, and the full message (or every
+   message, for a split), and waits for you to approve, edit, or, for a split, choose a single
+   commit instead.
+6. **Handling failures.** If a commit hook rejects the message, it fixes the message and
    retries once. If a formatter hook changes files, it re-stages them and makes a new commit.
+   If a split stops partway, it tells you which commits landed and what's left.
 
 **Guarantees:** it never pushes, never amends, and never uses `--no-verify`. It runs only
 when you invoke it, so Claude never commits on its own.
