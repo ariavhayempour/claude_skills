@@ -198,8 +198,9 @@ deleting it. Comments never point to the docs folder, because those pointers go 
 
 ### `/personal:issue`
 
-Turns a rough description into a clean GitHub issue, with checkbox acceptance criteria that
-show as progress on a kanban or project board.
+Turns a rough description into a GitHub issue in a fixed format: **Story**, **Acceptance
+Criteria** and **Technical Notes**. The acceptance criteria are checkboxes, so they show as
+progress on a kanban or project board.
 
 **Usage**
 
@@ -212,22 +213,32 @@ show as progress on a kanban or project board.
 
 1. **Gathering input.** It reads your description and `CLAUDE.md` for the project's
    vocabulary, then classifies the issue as a **feature**, **bug**, **task/chore**, or
-   **spike**. If something essential is missing, it asks rather than guessing: who, what
-   and why for a feature; expected vs. actual behavior and steps to reproduce for a bug.
-2. **Learning the repo's style.** This happens only when filing through `gh`. It follows
-   `.github/ISSUE_TEMPLATE/` if the repo has one, and suggests only labels that already
-   exist (`gh label list`).
-3. **Drafting.** It writes an imperative title and the smallest body that fits: **Summary**,
-   **Details**, **Acceptance Criteria** (`- [ ]` checkboxes), and optional **Tasks**.
-4. **Delivering.** You choose one of:
+   **spike**. It quizzes you until the essentials are concrete rather than guessing: who,
+   what and why for a feature; expected vs. actual behavior and steps to reproduce for a
+   bug; what "done" means for a chore. It also asks about defaults, edge cases and scope.
+2. **Investigating the code.** It finds the files the work will touch and the patterns to
+   follow, and checks what exists and what doesn't, so the Technical Notes cite real paths.
+3. **Choosing the title format.** If the repo's existing issue titles follow a convention
+   (`feat: …`, `[Bug] …`, `US-12: …`), it uses that. If not, it starts one: the next issue
+   number in the repo, zero-padded to 6 digits, such as `000036: Switchable Chart Types`.
+4. **Drafting.** It writes the issue in three sections:
+   - **Story:** "As a …, I want …, so that …" for features. Bugs describe expected vs.
+     actual behavior with steps to reproduce; chores get a plain "what and why".
+   - **Acceptance Criteria:** one concrete, testable `- [ ]` checkbox per behavior, ending
+     with the project's check and test commands passing.
+   - **Technical Notes:** blockers and dependencies, what it verified in the repo, files to
+     add or edit, and what's out of scope.
+
+   It suggests only labels that already exist (`gh label list`).
+5. **Delivering.** You choose one of:
    - **Copy manually** (the default): the title, plus the body in one fenced block to paste
      into GitHub.
    - **File via gh**: it runs `gh issue create`, with labels, assignee or project board if
      you name them, and prints the issue URL.
    - **Edit**: you give feedback and it redrafts.
 
-**Guarantees:** it never makes up acceptance criteria or repro steps, and never files an
-issue without asking you first. If `gh` fails, it diagnoses the error and retries once.
+**Guarantees:** it never makes up acceptance criteria or repro steps, bases the Technical
+Notes on code it actually read, and never files an issue without asking you first. If `gh` fails, it diagnoses the error and retries once.
 If `gh` isn't installed, it falls back to copy-paste.
 
 ---

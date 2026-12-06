@@ -27,23 +27,30 @@ Technical Notes must be grounded in the repo, not guessed. Before drafting:
 - Verify what exists and what doesn't: dependencies in the package manifest, files the work assumes, related issues. State verified absences explicitly ("Verified absent on disk today: …").
 - Identify blockers and dependency chains on other issues.
 
-### Phase 3: Get the Issue Number
+### Phase 3: Choose the Title Format
 
-The title is prefixed with the next issue number **in the current repo**, zero-padded to 6 digits. Issues and PRs share GitHub's number sequence, so take the newest of either:
+Check how this repo already names its issues:
 
 ```bash
-last=$(gh api "repos/{owner}/{repo}/issues?state=all&sort=created&direction=desc&per_page=1" --jq '.[0].number // 0')
-printf '%06d\n' $((last + 1))
+gh issue list --state all --limit 30 --json number,title --jq '.[] | "\(.number)\t\(.title)"'
 ```
 
-If `gh` isn't available or the repo has no GitHub remote, ask the user for the number.
+- **The repo has a convention** (most recent titles share a pattern, such as `feat: …` / `fix: …`, `[Bug] …`, `US-12: …`, or a project prefix): follow it exactly, with the same prefix, casing, separator and padding. If the pattern carries its own sequence number (`US-12`), continue it from the highest one in the list.
+- **No convention yet** (no issues, or the titles share no pattern): start one. Prefix the title with the next issue number **in the current repo**, zero-padded to 6 digits. Issues and PRs share GitHub's number sequence, so take the newest of either:
+
+  ```bash
+  last=$(gh api "repos/{owner}/{repo}/issues?state=all&sort=created&direction=desc&per_page=1" --jq '.[0].number // 0')
+  printf '%06d\n' $((last + 1))
+  ```
+
+If `gh` isn't available, the repo has no GitHub remote, or issues are disabled on the repo (`gh` says so), tell the user and ask which title format to use.
 
 ### Phase 4: Draft the Issue
 
 Use exactly this structure for every issue type. No milestone line, no story points.
 
 ```markdown
-# 000036: Concise Outcome-Focused Title
+# <title in the Phase 3 format, e.g. 000036: Concise Outcome-Focused Title>
 
 ## Story
 
@@ -65,7 +72,7 @@ As a <user/role>, I want <capability>, so that <benefit>.
 - Out of scope: …
 ```
 
-**Title** — `NNNNNN: ` then a concise, outcome-focused name in Title Case, no trailing period. Implementation detail goes in the body, not the title.
+**Title** — the Phase 3 format, then a concise, outcome-focused name with no trailing period. Use the convention's casing; for the 6-digit format, use Title Case. Implementation detail goes in the body, not the title.
 
 **Story** — one sentence. Adapt it to the type:
 
@@ -75,7 +82,7 @@ As a <user/role>, I want <capability>, so that <benefit>.
 
 **Acceptance Criteria** — `- [ ]` checkboxes so the board card shows progress, with a blank line between items. Each item is one testable behavior, written concretely (real paths, params, event names, defaults, fallback behavior). End with the project's check/test commands passing (take them from `CLAUDE.md` or the package manifest).
 
-**Technical Notes** — plain `- ` bullets. Bold the lead phrase of the critical notes. Cover what applies: blockers and dependency chains, verified state of the repo, headline cost/risk, precedents to follow, anticipated affected files (NEW / EDIT), what this supersedes, and **Out of scope**. Reference related issues by their 6-digit number.
+**Technical Notes** — plain `- ` bullets. Bold the lead phrase of the critical notes. Cover what applies: blockers and dependency chains, verified state of the repo, headline cost/risk, precedents to follow, anticipated affected files (NEW / EDIT), what this supersedes, and **Out of scope**. Reference related issues the way the repo's titles identify them (the 6-digit number by default).
 
 Suggest labels only when they map to real repo labels (`gh label list`).
 
@@ -84,7 +91,7 @@ Suggest labels only when they map to real repo labels (`gh label list`).
 Present the drafted issue, then use `AskUserQuestion`:
 
 - **Copy manually** — print the title line (without the `# `) on its own, then the body (from `## Story` onward) inside a single fenced ```markdown block so it's one clean copy into GitHub's New Issue form or a project card.
-- **File via gh** — run `gh issue create --title "<title>" --body "<body>"` (add `--label`, `--assignee`, or `--project "<board>"` when the user names them). Print the returned URL. If GitHub assigned a different number than the title's prefix (someone filed in between), fix it with `gh issue edit <n> --title "<corrected title>"`.
+- **File via gh** — run `gh issue create --title "<title>" --body "<body>"` (add `--label`, `--assignee`, or `--project "<board>"` when the user names them). Print the returned URL. If the title is prefixed with the GitHub issue number and GitHub assigned a different one (someone filed in between), fix it with `gh issue edit <n> --title "<corrected title>"`.
 - **Edit** — take feedback, regenerate.
 
 Default to **Copy manually** — the user's usual intent is to paste it onto the board themselves.
@@ -100,6 +107,7 @@ If `gh issue create` fails, read the error, diagnose (not authenticated → `gh 
 | Invent acceptance criteria or repro steps | Quiz with `AskUserQuestion` until they're concrete |
 | Write Technical Notes from assumptions | Investigate the repo and cite real paths; state verified absences |
 | Add a milestone line or story points | Title, Story, Acceptance Criteria, Technical Notes only |
+| Use the 6-digit prefix in a repo that already names issues another way | Phase 3: follow the existing convention; start the 6-digit one only when there is none |
 | Use vague criteria ("chart works", "handles errors") | One concrete, testable behavior per checkbox |
 | Suggest labels that don't exist in the repo | Run `gh label list` first, or suggest none |
 | Put implementation detail in the title | Keep the title about the outcome; detail goes in the body |
