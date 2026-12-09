@@ -84,19 +84,34 @@ As a <user/role>, I want <capability>, so that <benefit>.
 
 **Technical Notes** — plain `- ` bullets. Bold the lead phrase of the critical notes. Cover what applies: blockers and dependency chains, verified state of the repo, headline cost/risk, precedents to follow, anticipated affected files (NEW / EDIT), what this supersedes, and **Out of scope**. Reference related issues the way the repo's titles identify them (the 6-digit number by default).
 
-Suggest labels only when they map to real repo labels (`gh label list`).
+### Phase 5: Choose Area Labels
 
-### Phase 5: Deliver
+The issue's **type** (Phase 1) and its **labels** do different jobs: the type says what kind of issue it is; a label says what **area of the project** it belongs to. Never offer a label that repeats the type.
+
+List the repo's labels:
+
+```bash
+gh label list --limit 200 --json name,description --jq '.[] | "\(.name)\t\(.description)"'
+```
+
+Drop every label that isn't an area:
+
+- **Type labels**: anything naming a kind of issue, such as `bug`, `fix`, `enhancement`, `feature`, `feat`, `task`, `chore`, `spike`, `refactor`, `question`, or prefixed variants like `type: bug` / `kind/feature`. Drop these whatever the issue's type is.
+- **Triage and status labels**: `duplicate`, `invalid`, `wontfix`, `good first issue`, `help wanted`, priority or status labels, and the like.
+
+From what's left, pick the labels whose area the issue actually touches, judged against the files and modules found in Phase 2 (e.g. `auth`, `frontend`, `api`, `docs`, a package or service name). If one or more fit, ask with `AskUserQuestion` (`multiSelect: true`): "Add any of these area labels to the issue?", one option per fitting label, best match first, plus a **No labels** option. If none fit, or the repo has no labels, skip the question; don't create new labels.
+
+### Phase 6: Deliver
 
 Present the drafted issue, then use `AskUserQuestion`:
 
-- **Copy manually** — print the title line (without the `# `) on its own, then the body (from `## Story` onward) inside a single fenced ```markdown block so it's one clean copy into GitHub's New Issue form or a project card.
-- **File via gh** — run `gh issue create --title "<title>" --body "<body>"` (add `--label`, `--assignee`, or `--project "<board>"` when the user names them). Print the returned URL. If the title is prefixed with the GitHub issue number and GitHub assigned a different one (someone filed in between), fix it with `gh issue edit <n> --title "<corrected title>"`.
+- **Copy manually** — print the title line (without the `# `) on its own, then the body (from `## Story` onward) inside a single fenced ```markdown block so it's one clean copy into GitHub's New Issue form or a project card. If the user chose labels in Phase 5, list them after the block so they can apply them.
+- **File via gh** — run `gh issue create --title "<title>" --body "<body>"`, with one `--label "<name>"` per label chosen in Phase 5 (add `--assignee` or `--project "<board>"` when the user names them). Print the returned URL. If the title is prefixed with the GitHub issue number and GitHub assigned a different one (someone filed in between), fix it with `gh issue edit <n> --title "<corrected title>"`.
 - **Edit** — take feedback, regenerate.
 
 Default to **Copy manually** — the user's usual intent is to paste it onto the board themselves.
 
-### Phase 6: Handle gh Failures
+### Phase 7: Handle gh Failures
 
 If `gh issue create` fails, read the error, diagnose (not authenticated → `gh auth status`; label/project doesn't exist → drop or correct it), fix, and retry once. Do NOT retry the same command unchanged. If gh isn't available, fall back to Copy manually.
 
@@ -110,5 +125,7 @@ If `gh issue create` fails, read the error, diagnose (not authenticated → `gh 
 | Use the 6-digit prefix in a repo that already names issues another way | Phase 3: follow the existing convention; start the 6-digit one only when there is none |
 | Use vague criteria ("chart works", "handles errors") | One concrete, testable behavior per checkbox |
 | Suggest labels that don't exist in the repo | Run `gh label list` first, or suggest none |
+| Offer a label that repeats the issue's type (`bug`, `enhancement`, `feature`, …) | Phase 5: labels name the project area only; the type is already the issue's type |
+| Add labels without asking | Phase 5: ask which fitting area labels to add |
 | Put implementation detail in the title | Keep the title about the outcome; detail goes in the body |
-| File via gh without confirming | Always confirm through the Phase 5 question |
+| File via gh without confirming | Always confirm through the Phase 6 question |
