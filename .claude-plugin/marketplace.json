@@ -12,7 +12,7 @@
     {
       "name": "personal",
       "source": "./plugins/personal",
-      "description": "Personal skills: commit, comment-cleanup, dev-report, issue",
+      "description": "Personal skills: commit, pull-request, comment-cleanup, dev-report, issue",
       "version": "0.1.0"
     }
   ]

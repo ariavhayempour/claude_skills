@@ -1,14 +1,16 @@
 # claude_skills
 
 These are the [Claude Code](https://claude.com/claude-code) skills I use in my own day-to-day
-development: committing, cleaning up comments, tracking work as issues, and writing up what
-got done. I built them for myself, but they aren't tied to my setup or projects, so anyone is
+development: committing, opening pull requests, cleaning up comments, tracking work as issues,
+and writing up what got done. I built them for myself, but they aren't tied to my setup or
+projects, so anyone is
 welcome to install and use them. This is a personal project, so it doesn't take
 contributions.
 
 - [Installation](#installation)
 - [The skills](#the-skills)
   - [`/personal:commit`](#personalcommit)
+  - [`/personal:pull-request`](#personalpull-request)
   - [`/personal:comment-cleanup`](#personalcomment-cleanup)
   - [`/personal:issue`](#personalissue)
   - [`/personal:dev-report`](#personaldev-report)
@@ -24,8 +26,8 @@ contributions.
 - [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), installed and logged in
 - `git`, which every skill relies on
 - Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with `gh auth login`.
-  `/personal:issue` needs it only if you want it to file issues for you. Without it, the
-  skill gives you text to paste in yourself.
+  `/personal:issue` and `/personal:pull-request` need it only to file issues, open PRs and
+  look up linked issues for you. Without it, they give you text to paste in yourself.
 
 ### 1. Add the marketplace
 
@@ -52,7 +54,7 @@ You can also run `/plugin` on its own, open **Browse marketplaces → ariav-skil
 /reload-plugins
 ```
 
-Or restart Claude Code. Then type `/personal:` and the four skills should autocomplete.
+Or restart Claude Code. Then type `/personal:` and the five skills should autocomplete.
 
 ### Installing from the terminal
 
@@ -108,6 +110,7 @@ report".
 | Skill | In one line |
 |---|---|
 | [`/personal:commit`](#personalcommit) | Commit with a message that matches the repo's convention, after you approve it |
+| [`/personal:pull-request`](#personalpull-request) | Draft a PR from the branch's commits, then create or update it once you approve |
 | [`/personal:comment-cleanup`](#personalcomment-cleanup) | Collapse long comments to one-liners and move the detail into docs |
 | [`/personal:issue`](#personalissue) | Turn a rough idea into a GitHub issue that's ready for a board |
 | [`/personal:dev-report`](#personaldev-report) | Write an evidence-based report of one day's commits |
@@ -154,6 +157,60 @@ only once you approve.
 
 **Guarantees:** it never pushes, never amends, and never uses `--no-verify`. It runs only
 when you invoke it, so Claude never commits on its own.
+
+---
+
+### `/personal:pull-request`
+
+Drafts a pull request from every commit on the current branch and checks the branch for
+problems first. It creates the PR, or updates the branch's existing one, only once you approve.
+
+**Usage**
+
+```
+/personal:pull-request                                  # compare against the default branch
+/personal:pull-request develop                          # compare against another base
+/personal:pull-request main unblocks the billing work   # add context for reviewers
+```
+
+**How it works**
+
+1. **Finding the commits.** The base is the branch you name, the base of the branch's open
+   PR, or the repo's default branch, in that order. It fetches the base and then reads every
+   commit message, bodies included, and the full diff. It stops if you're on the base branch
+   or there's nothing to compare.
+2. **Pre-flight checks.** It warns you about uncommitted work, unpushed commits, a branch
+   that's behind its base, and commits by other authors. It also scans the added lines for
+   debug output, new `TODO`s, conflict markers, `.env` files and secrets, and reports each with
+   `file:line`. A conflict marker or a likely secret stops the draft until you decide what to
+   do.
+3. **Linking issues.** It finds issue numbers in the branch name and the commit messages and
+   checks each one with `gh`. It adds `Closes #n` when it's sure and asks you when it isn't,
+   using `Refs #n` for partial work.
+4. **Choosing the title.** If the PR closes an issue, the title takes that issue's prefix,
+   such as `000042: Magic Link Login`. Otherwise it follows the style of the repo's recent PR
+   titles, falling back to Conventional Commits.
+5. **Writing the body** in four sections:
+   - **Summary:** what the PR does and why, with the `Closes` lines
+   - **Changes:** grouped by area rather than one bullet per commit, describing the final
+     diff, not the back-and-forth that got there
+   - **Testing:** how the change was verified and steps a reviewer can follow. If the diff
+     doesn't show it, it asks you.
+   - **Notes for reviewers:** breaking changes, migrations, new config, risky spots and
+     follow-ups. It drops this section when there's nothing to say.
+6. **Delivering.** You choose one of:
+   - **Create draft PR** (the default)
+   - **Create ready for review**
+   - **Copy manually**
+   - **Edit**
+
+   If the branch already has an open PR, it offers **Update PR #n** instead. It pushes the
+   branch first if it needs to.
+
+**Guarantees:** it never pushes, creates or edits a PR without asking first, and never
+merges, force-pushes, rebases or commits. It never claims tests passed without evidence. It
+adds no `Co-Authored-By` or "Generated with Claude Code" line, and removes one from a PR it
+updates.
 
 ---
 
@@ -291,7 +348,8 @@ A typical day looks like this:
 2. **Build:** write code as usual.
 3. **Tidy:** run `/personal:comment-cleanup` on your unstaged changes before you stage them.
 4. **Commit:** use `/personal:commit` for a message that matches the repo's style.
-5. **Wrap up:** run `/personal:dev-report` at the end of the day for a summary of what shipped.
+5. **Open a PR:** run `/personal:pull-request` to turn the branch's commits into a PR.
+6. **Wrap up:** run `/personal:dev-report` at the end of the day for a summary of what shipped.
 
 ---
 
