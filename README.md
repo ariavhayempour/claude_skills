@@ -270,7 +270,9 @@ progress on a kanban or project board.
 
 1. **Gathering input.** It reads your description and `CLAUDE.md` for the project's
    vocabulary, then classifies the issue as a **feature**, **bug**, **task/chore**, or
-   **spike**. It quizzes you until the essentials are concrete rather than guessing: who,
+   **spike**, which also sets its GitHub issue type: **Bug**, **Feature** or **Task**
+   (chores and spikes are Tasks). If the issue could fit two types, it asks you which. It
+   quizzes you until the essentials are concrete rather than guessing: who,
    what and why for a feature; expected vs. actual behavior and steps to reproduce for a
    bug; what "done" means for a chore. It also asks about defaults, edge cases and scope.
 2. **Investigating the code.** It finds the files the work will touch and the patterns to
@@ -289,9 +291,10 @@ progress on a kanban or project board.
    It suggests only labels that already exist (`gh label list`).
 5. **Delivering.** You choose one of:
    - **Copy manually** (the default): the title, plus the body in one fenced block to paste
-     into GitHub.
-   - **File via gh**: it runs `gh issue create`, with labels, assignee or project board if
-     you name them, and prints the issue URL.
+     into GitHub, with the issue type and labels listed after it.
+   - **File via gh**: it runs `gh issue create` with the issue type, plus labels, assignee
+     or project board if you name them, and prints the issue URL. Only organization repos
+     have issue types, so on a personal repo it files without one and tells you.
    - **Edit**: you give feedback and it redrafts.
 
 **Guarantees:** it never makes up acceptance criteria or repro steps, bases the Technical

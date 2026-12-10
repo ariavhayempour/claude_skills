@@ -17,7 +17,17 @@ If `$ARGUMENTS` is provided, use it as the description. Otherwise use `AskUserQu
 
 Read `CLAUDE.md` (if present) for project terminology, tech stack, and conventions so the issue reads like it belongs in this repo.
 
-Classify the issue as **feature**, **bug**, **task/chore**, or **spike**. Then quiz the user with `AskUserQuestion` until the core is concrete — for a feature: who/what/why and the observable behavior; for a bug: expected vs. actual + repro; for a chore/spike: what and why, and what "done" looks like. Ask about defaults, edge cases, and what's out of scope. Do NOT invent acceptance criteria or repro steps.
+Classify the issue as **feature**, **bug**, **task/chore**, or **spike**. The classification also sets the issue's GitHub **type**, which is always one of **Bug**, **Feature** or **Task**:
+
+| Classification | Issue type |
+| -------------- | ---------- |
+| bug | Bug |
+| feature | Feature |
+| task/chore, spike | Task |
+
+If the description makes the type clear, use it without asking. If it could reasonably be two types (a missing capability the user calls a bug, a refactor that also fixes a defect, a performance or UX complaint), ask with `AskUserQuestion`: "Which issue type is this?", with **Bug**, **Feature** and **Task** as the options, your best guess first and marked (Recommended), each with a one-line reason it would fit this issue. Settle the type before quizzing, because the questions and the Story's shape depend on it.
+
+Then quiz the user with `AskUserQuestion` until the core is concrete — for a feature: who/what/why and the observable behavior; for a bug: expected vs. actual + repro; for a chore/spike: what and why, and what "done" looks like. Ask about defaults, edge cases, and what's out of scope. Do NOT invent acceptance criteria or repro steps.
 
 ### Phase 2: Investigate the Codebase
 
@@ -105,15 +115,23 @@ From what's left, pick the labels whose area the issue actually touches, judged 
 
 Present the drafted issue, then use `AskUserQuestion`:
 
-- **Copy manually** — print the title line (without the `# `) on its own, then the body (from `## Story` onward) inside a single fenced ```markdown block so it's one clean copy into GitHub's New Issue form or a project card. If the user chose labels in Phase 5, list them after the block so they can apply them.
-- **File via gh** — run `gh issue create --title "<title>" --body "<body>"`, with one `--label "<name>"` per label chosen in Phase 5 (add `--assignee` or `--project "<board>"` when the user names them). Print the returned URL. If the title is prefixed with the GitHub issue number and GitHub assigned a different one (someone filed in between), fix it with `gh issue edit <n> --title "<corrected title>"`.
+- **Copy manually** — print the title line (without the `# `) on its own, then the body (from `## Story` onward) inside a single fenced ```markdown block so it's one clean copy into GitHub's New Issue form or a project card. After the block, list the issue type and any labels chosen in Phase 5 so the user can set them.
+- **File via gh** — run `gh issue create --title "<title>" --body "<body>" --type "<Bug|Feature|Task>"`, with one `--label "<name>"` per label chosen in Phase 5 (add `--assignee` or `--project "<board>"` when the user names them). Print the returned URL.
+
+  Issue types exist only in repos owned by an organization, so check before filing:
+
+  ```bash
+  gh api "orgs/{owner}/issue-types" --jq '.[] | select(.is_enabled) | .name'
+  ```
+
+  A 404 means the repo belongs to a personal account, which has no issue types: leave `--type` off and tell the user the type couldn't be set. If the list doesn't include the chosen type (the org renamed or disabled it), ask with `AskUserQuestion` which of the listed types to use, or none. If the title is prefixed with the GitHub issue number and GitHub assigned a different one (someone filed in between), fix it with `gh issue edit <n> --title "<corrected title>"`.
 - **Edit** — take feedback, regenerate.
 
 Default to **Copy manually** — the user's usual intent is to paste it onto the board themselves.
 
 ### Phase 7: Handle gh Failures
 
-If `gh issue create` fails, read the error, diagnose (not authenticated → `gh auth status`; label/project doesn't exist → drop or correct it), fix, and retry once. Do NOT retry the same command unchanged. If gh isn't available, fall back to Copy manually.
+If `gh issue create` fails, read the error, diagnose (not authenticated → `gh auth status`; label/project/type doesn't exist → drop or correct it), fix, and retry once. Do NOT retry the same command unchanged. If gh isn't available, fall back to Copy manually.
 
 ## Anti-Patterns
 
@@ -127,5 +145,7 @@ If `gh issue create` fails, read the error, diagnose (not authenticated → `gh 
 | Suggest labels that don't exist in the repo | Run `gh label list` first, or suggest none |
 | Offer a label that repeats the issue's type (`bug`, `enhancement`, `feature`, …) | Phase 5: labels name the project area only; the type is already the issue's type |
 | Add labels without asking | Phase 5: ask which fitting area labels to add |
+| Guess the type when the issue could be two types | Phase 1: ask, with your best guess first |
+| Pass `--type` to a personal-account repo | Phase 6: check `orgs/{owner}/issue-types` first; personal repos have no issue types |
 | Put implementation detail in the title | Keep the title about the outcome; detail goes in the body |
 | File via gh without confirming | Always confirm through the Phase 6 question |
