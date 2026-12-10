@@ -188,7 +188,7 @@ problems first. It creates the PR, or updates the branch's existing one, only on
    checks each one with `gh`. It adds `Closes #n` when it's sure and asks you when it isn't,
    using `Refs #n` for partial work.
 4. **Choosing the title.** If the PR closes an issue, the title takes that issue's prefix,
-   such as `000042: Magic Link Login`. Otherwise it follows the style of the repo's recent PR
+   such as `00042: Magic Link Login`. Otherwise it follows the style of the repo's recent PR
    titles, falling back to Conventional Commits.
 5. **Writing the body** in four sections:
    - **Summary:** what the PR does and why, with the `Closes` lines
@@ -277,7 +277,7 @@ progress on a kanban or project board.
    follow, and checks what exists and what doesn't, so the Technical Notes cite real paths.
 3. **Choosing the title format.** If the repo's existing issue titles follow a convention
    (`feat: …`, `[Bug] …`, `US-12: …`), it uses that. If not, it starts one: the next issue
-   number in the repo, zero-padded to 6 digits, such as `000036: Switchable Chart Types`.
+   number in the repo, zero-padded to 5 digits, such as `00036: Switchable Chart Types`.
 4. **Drafting.** It writes the issue in three sections:
    - **Story:** "As a …, I want …, so that …" for features. Bugs describe expected vs.
      actual behavior with steps to reproduce; chores get a plain "what and why".

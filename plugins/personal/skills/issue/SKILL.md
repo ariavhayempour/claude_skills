@@ -36,11 +36,11 @@ gh issue list --state all --limit 30 --json number,title --jq '.[] | "\(.number)
 ```
 
 - **The repo has a convention** (most recent titles share a pattern, such as `feat: …` / `fix: …`, `[Bug] …`, `US-12: …`, or a project prefix): follow it exactly, with the same prefix, casing, separator and padding. If the pattern carries its own sequence number (`US-12`), continue it from the highest one in the list.
-- **No convention yet** (no issues, or the titles share no pattern): start one. Prefix the title with the next issue number **in the current repo**, zero-padded to 6 digits. Issues and PRs share GitHub's number sequence, so take the newest of either:
+- **No convention yet** (no issues, or the titles share no pattern): start one. Prefix the title with the next issue number **in the current repo**, zero-padded to 5 digits. Issues and PRs share GitHub's number sequence, so take the newest of either:
 
   ```bash
   last=$(gh api "repos/{owner}/{repo}/issues?state=all&sort=created&direction=desc&per_page=1" --jq '.[0].number // 0')
-  printf '%06d\n' $((last + 1))
+  printf '%05d\n' $((last + 1))
   ```
 
 If `gh` isn't available, the repo has no GitHub remote, or issues are disabled on the repo (`gh` says so), tell the user and ask which title format to use.
@@ -50,7 +50,7 @@ If `gh` isn't available, the repo has no GitHub remote, or issues are disabled o
 Use exactly this structure for every issue type. No milestone line, no story points.
 
 ```markdown
-# <title in the Phase 3 format, e.g. 000036: Concise Outcome-Focused Title>
+# <title in the Phase 3 format, e.g. 00036: Concise Outcome-Focused Title>
 
 ## Story
 
@@ -72,7 +72,7 @@ As a <user/role>, I want <capability>, so that <benefit>.
 - Out of scope: …
 ```
 
-**Title** — the Phase 3 format, then a concise, outcome-focused name with no trailing period. Use the convention's casing; for the 6-digit format, use Title Case. Implementation detail goes in the body, not the title.
+**Title** — the Phase 3 format, then a concise, outcome-focused name with no trailing period. Use the convention's casing; for the 5-digit format, use Title Case. Implementation detail goes in the body, not the title.
 
 **Story** — one sentence. Adapt it to the type:
 
@@ -82,7 +82,7 @@ As a <user/role>, I want <capability>, so that <benefit>.
 
 **Acceptance Criteria** — `- [ ]` checkboxes so the board card shows progress, with a blank line between items. Each item is one testable behavior, written concretely (real paths, params, event names, defaults, fallback behavior). End with the project's check/test commands passing (take them from `CLAUDE.md` or the package manifest).
 
-**Technical Notes** — plain `- ` bullets. Bold the lead phrase of the critical notes. Cover what applies: blockers and dependency chains, verified state of the repo, headline cost/risk, precedents to follow, anticipated affected files (NEW / EDIT), what this supersedes, and **Out of scope**. Reference related issues the way the repo's titles identify them (the 6-digit number by default).
+**Technical Notes** — plain `- ` bullets. Bold the lead phrase of the critical notes. Cover what applies: blockers and dependency chains, verified state of the repo, headline cost/risk, precedents to follow, anticipated affected files (NEW / EDIT), what this supersedes, and **Out of scope**. Reference related issues the way the repo's titles identify them (the 5-digit number by default).
 
 ### Phase 5: Choose Area Labels
 
@@ -122,7 +122,7 @@ If `gh issue create` fails, read the error, diagnose (not authenticated → `gh 
 | Invent acceptance criteria or repro steps | Quiz with `AskUserQuestion` until they're concrete |
 | Write Technical Notes from assumptions | Investigate the repo and cite real paths; state verified absences |
 | Add a milestone line or story points | Title, Story, Acceptance Criteria, Technical Notes only |
-| Use the 6-digit prefix in a repo that already names issues another way | Phase 3: follow the existing convention; start the 6-digit one only when there is none |
+| Use the 5-digit prefix in a repo that already names issues another way | Phase 3: follow the existing convention; start the 5-digit one only when there is none |
 | Use vague criteria ("chart works", "handles errors") | One concrete, testable behavior per checkbox |
 | Suggest labels that don't exist in the repo | Run `gh label list` first, or suggest none |
 | Offer a label that repeats the issue's type (`bug`, `enhancement`, `feature`, …) | Phase 5: labels name the project area only; the type is already the issue's type |

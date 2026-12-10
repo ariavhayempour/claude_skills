@@ -85,9 +85,9 @@ into a short "Pre-flight" list shown alongside the draft in Phase 6.
 
 Look for issue references in:
 
-- the branch name: a leading or embedded number (`42-fix-login`, `feat/000042-magic-link`,
+- the branch name: a leading or embedded number (`42-fix-login`, `feat/00042-magic-link`,
   `issue-42`)
-- commit messages: `#42`, `Fixes #42`, `Closes #42`, `Refs #42`, or a 6-digit `000042`
+- commit messages: `#42`, `Fixes #42`, `Closes #42`, `Refs #42`, or a zero-padded `00042`
 
 Verify each candidate with `gh issue view <n> --json number,title,state,url`. Skip numbers
 that turn out to be PRs or don't exist.
@@ -104,9 +104,9 @@ Only `Closes`/`Fixes` auto-closes an issue on merge, so don't use it for partial
 
 **When the PR closes an issue**, prefix the title with that issue's identifier:
 
-- If the issue's title already starts with an identifier (`000042: …`, `US-12: …`), reuse that
+- If the issue's title already starts with an identifier (`00042: …`, `US-12: …`), reuse that
   exact prefix.
-- Otherwise use the issue number zero-padded to 6 digits: `000042: `.
+- Otherwise use the issue number zero-padded to 5 digits: `00042: `.
 
 After the prefix, reuse the issue's title when the PR delivers all of it. Otherwise write a
 concise, outcome-focused title in Title Case. When the PR closes several issues, use the one the
