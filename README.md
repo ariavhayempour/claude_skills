@@ -28,6 +28,8 @@ contributions.
 - Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with `gh auth login`.
   `/personal:issue` and `/personal:pull-request` need it only to file issues, open PRs,
   look up linked issues and move them on your project board for you. Without it, they give you text to paste in yourself.
+  `/personal:commit` uses it only to find the issue a commit delivers, and skips that step
+  without it.
 
 ### 1. Add the marketplace
 
@@ -144,14 +146,20 @@ only once you approve.
    each builds on the last. A change stays together with its own tests and docs, and it never
    splits on file count alone. It splits by whole file, and it won't split a staged set where
    you staged only some hunks of a file.
-4. **Writing the message.** It picks a scope only when one already exists in the history,
+4. **Linking the issue.** With `gh`, it lists the repo's open issues and their board columns.
+   It compares each commit's diff with the issue named in the branch, the issues in an
+   in-progress column, and any issue whose title describes the change. It adds `Fixes #n`
+   when the commit delivers the issue and `Refs #n` when it's only part of it. When it can't
+   tell, it asks you. That way a PR from a shared branch such as `dev` still closes the right
+   issues.
+5. **Writing the message.** It picks a scope only when one already exists in the history,
    adds a body only when the *why* isn't obvious from the diff, and keeps the header to
    about 50 characters (72 at most). It adds no `Co-Authored-By` or other attribution
    trailers.
-5. **Confirming.** It shows the branch, the number of files, and the full message (or every
-   message, for a split), and waits for you to approve, edit, or, for a split, choose a single
-   commit instead.
-6. **Handling failures.** If a commit hook rejects the message, it fixes the message and
+6. **Confirming.** It shows the branch, the number of files, the full message (or every
+   message, for a split) and any linked issue, and waits for you to approve, edit, or, for a
+   split, choose a single commit instead.
+7. **Handling failures.** If a commit hook rejects the message, it fixes the message and
    retries once. If a formatter hook changes files, it re-stages them and makes a new commit.
    If a split stops partway, it tells you which commits landed and what's left.
 
@@ -185,8 +193,11 @@ problems first. It creates the PR, or updates the branch's existing one, only on
    `file:line`. A conflict marker or a likely secret stops the draft until you decide what to
    do.
 3. **Linking issues.** It finds issue numbers in the branch name and the commit messages and
-   checks each one with `gh`. It adds `Closes #n` when it's sure and asks you when it isn't,
-   using `Refs #n` for partial work.
+   checks each one with `gh`. It also compares the board's in-progress issues with the diff,
+   to catch an issue that a commit delivered without naming it. It adds `Closes #n` when it's
+   sure and asks you when it isn't, using `Refs #n` for partial work. If a merged PR missed an
+   issue, it offers to close that issue by hand, since `Closes` lines added after the merge do
+   nothing.
    For each issue the PR closes, it finds the project boards the issue is on and the column
    that means done (`Done`, `Completed` and the like), asking you when that isn't clear.
 4. **Choosing the title.** If the PR closes an issue, the title takes that issue's prefix,

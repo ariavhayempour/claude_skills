@@ -88,15 +88,28 @@ Look for issue references in:
 - the branch name: a leading or embedded number (`42-fix-login`, `feat/00042-magic-link`,
   `issue-42`)
 - commit messages: `#42`, `Fixes #42`, `Closes #42`, `Refs #42`, or a zero-padded `00042`
+- the diff itself. A long-lived branch such as `dev` carries several issues, and a commit can
+  deliver an issue without naming it. List the open issues with their board columns:
+
+  ```bash
+  gh issue list --state open --limit 100 --json number,title,body,projectItems
+  ```
+
+  Compare the diff with every issue in an in-progress column (`projectItems[].status.name`
+  such as `In progress`, `In review` or `Doing`), and with any other issue whose title plainly
+  describes something the diff does. Each one the diff appears to deliver is a candidate. If
+  the call fails because the token lacks `read:project`, run it without `projectItems`, match
+  on titles alone, and note the missing scope in the pre-flight list.
 
 Verify each candidate with `gh issue view <n> --json number,title,state,url`. Skip numbers
 that turn out to be PRs or don't exist.
 
 - **Confident** (an explicit `Fixes/Closes #n` in a commit, or the branch is named for the
   issue, and the issue is open and its title matches what the commits do): add `Closes #n`.
-- **Unsure** (a bare `#n` mention, or the issue is broader than this branch): ask the user
-  whether the PR closes it, only references it (`Refs #n`), or is unrelated. Put this question
-  together with the Testing question in Phase 5, so the user is asked only once.
+- **Unsure** (a bare `#n` mention, an issue found only from the diff, or an issue broader than
+  this branch): ask the user whether the PR closes it, only references it (`Refs #n`), or is
+  unrelated. Put this question together with the Testing question in Phase 5, so the user is
+  asked only once.
 
 Only `Closes`/`Fixes` auto-closes an issue on merge, so don't use it for partial work.
 
@@ -251,6 +264,10 @@ update approves those moves. Put the full title and body in each option's `previ
 - **Edit**
 
 If the existing PR is closed or merged, don't edit it. Say so and offer to create a new one.
+GitHub reads closing keywords only at merge, so adding `Closes #n` to a merged PR does
+nothing. If a merged PR resolved an issue it didn't link, offer to close that issue with
+`gh issue close <n> --reason completed --comment "Resolved by #<pr>."` and to move it to the
+done column (Phase 7).
 
 **Creating:**
 
@@ -302,6 +319,7 @@ has no GitHub remote, fall back to **Copy manually**.
 | Claim tests passed without evidence | Ask the user, or write "Not tested yet" |
 | Invent a motivation | Use commit bodies, issues, and the user's context, or describe only what changed |
 | Use `Closes #n` for partial work | `Refs #n`, and ask when unsure |
+| Look for issues only in the branch name and commit messages | Also compare the board's in-progress issues with the diff |
 | Move a `Refs #n` issue to done | Move only the issues the PR closes |
 | Guess the done column when the board's options are unclear | Ask, listing the board's options |
 | Push, create, or edit before approval | Phase 6 question first, every time |

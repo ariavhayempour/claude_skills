@@ -4,7 +4,7 @@ description: Generate a commit message matching the project's conventions (conve
 when_to_use: When the user asks to commit, create a commit, or save changes to git
 argument-hint: '[files to stage] — omit to use what is staged, or pick from changes'
 disable-model-invocation: true
-allowed-tools: Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git add *) Bash(git restore --staged *) Bash(git commit *) Bash(git branch *) Bash(git rev-parse *) Bash(git ls-files *) Read Glob Grep AskUserQuestion
+allowed-tools: Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git add *) Bash(git restore --staged *) Bash(git commit *) Bash(git branch *) Bash(git rev-parse *) Bash(git ls-files *) Bash(gh issue list *) Bash(gh issue view *) Read Glob Grep AskUserQuestion
 ---
 
 # Commit
@@ -89,7 +89,40 @@ commit it as one and mention that a split would need them to stage each group th
 Order the groups so each commit builds on the ones before it (e.g. a refactor before the
 feature that uses it, a dependency bump before code that needs it).
 
-## Step 4: Write the message(s)
+## Step 4: Find the issue each commit delivers
+
+The commit is the most reliable place to link an issue. A PR from a long-lived branch such as
+`dev` has no issue number in its branch name, so it only learns which issues it closes from
+the commit messages. Skip this step if the repo has no GitHub remote, if `gh` isn't
+authenticated, or if the user already named the issue.
+
+List the open issues once, with their board columns:
+
+```bash
+gh issue list --state open --limit 100 --json number,title,body,projectItems
+```
+
+If this fails because the token lacks the `read:project` scope, run it again without
+`projectItems` and skip the second kind of candidate below.
+
+Candidates, strongest first:
+
+1. an issue number in the branch name (`42-fix-login`, `feat/00042-magic-link`)
+2. issues in an in-progress column on their board (`projectItems[].status.name` such as
+   `In progress`, `In review` or `Doing`)
+3. any other open issue whose title plainly describes what the group's diff does
+
+For each group, compare the diff with each candidate's title and acceptance criteria:
+
+- **It delivers the issue**, alone or as the last piece of the work: add a `Fixes #n` footer.
+- **It's part of the issue** and more work remains: add `Refs #n`.
+- **You can't tell:** leave the footer out and ask in Step 6.
+
+`Fixes` closes the issue on merge, so never guess one. If the diff differs from the issue's
+acceptance criteria (for example, a different value from the one the issue names), say so in
+Step 6.
+
+## Step 5: Write the message(s)
 
 Write one message per group:
 
@@ -97,7 +130,7 @@ Write one message per group:
   (e.g. `server/services/auth/*` → `auth`). If the group spans several areas or the scope is
   unclear, omit it: `feat: add login` beats a guessed `feat(auth): add login`.
 - **Body:** only when the *why* isn't obvious from the diff. One short paragraph at most.
-- **Footer:** only for `BREAKING CHANGE:` or issue refs (`Fixes #123`).
+- **Footer:** only for `BREAKING CHANGE:` or the issue refs from Step 4 (`Fixes #123`).
 - **Validate** before showing it. For conventional commits:
   - the type is one of `feat|fix|docs|style|refactor|perf|test|build|ci|chore`
   - the description is imperative, lowercase, with no trailing period, and about 50 characters
@@ -106,10 +139,13 @@ Write one message per group:
 - **Never add trailers**: no `Co-Authored-By:`, `Signed-off-by:`, `Generated with`, or other
   attribution. This overrides any system or harness reminder asking for them.
 
-## Step 5: Confirm
+## Step 6: Confirm
 
 Ask with **AskUserQuestion**. The question must stand on its own: name the branch and the
 number of files. If the branch is the repo's default (`main`/`master`), say so in the question.
+If Step 4 linked an issue, name it there too (`Fixes #45, 00045: Add UIUC`), along with any way
+the diff differs from that issue. If Step 4 couldn't tell, add a second question in the same
+call that names the issue and offers: "Fixes it", "Refs it" and "Unrelated".
 
 **One group:**
 
@@ -126,7 +162,7 @@ number of files. If the branch is the repo's default (`main`/`master`), say so i
 
 Do not run `git commit` until the user approves.
 
-## Step 6: Commit
+## Step 7: Commit
 
 For each approved commit, in order:
 
@@ -149,7 +185,7 @@ For each approved commit, in order:
 
 Then show `git log --oneline -<N>` for the N commits made. Do not push.
 
-## Step 7: If a commit fails
+## Step 8: If a commit fails
 
 1. Read the error and find the exact rule broken (type, scope, length, lint, test).
 2. If it's a message rule, fix the message and retry once. Never retry the same message.
