@@ -26,8 +26,8 @@ contributions.
 - [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), installed and logged in
 - `git`, which every skill relies on
 - Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with `gh auth login`.
-  `/personal:issue` and `/personal:pull-request` need it only to file issues, open PRs and
-  look up linked issues for you. Without it, they give you text to paste in yourself.
+  `/personal:issue` and `/personal:pull-request` need it only to file issues, open PRs,
+  look up linked issues and move them on your project board for you. Without it, they give you text to paste in yourself.
 
 ### 1. Add the marketplace
 
@@ -187,6 +187,8 @@ problems first. It creates the PR, or updates the branch's existing one, only on
 3. **Linking issues.** It finds issue numbers in the branch name and the commit messages and
    checks each one with `gh`. It adds `Closes #n` when it's sure and asks you when it isn't,
    using `Refs #n` for partial work.
+   For each issue the PR closes, it finds the project boards the issue is on and the column
+   that means done (`Done`, `Completed` and the like), asking you when that isn't clear.
 4. **Choosing the title.** If the PR closes an issue, the title takes that issue's prefix,
    such as `00042: Magic Link Login`. Otherwise it follows the style of the repo's recent PR
    titles, falling back to Conventional Commits.
@@ -206,9 +208,13 @@ problems first. It creates the PR, or updates the branch's existing one, only on
 
    If the branch already has an open PR, it offers **Update PR #n** instead. It pushes the
    branch first if it needs to.
+7. **Moving issues on the board.** Once the PR is created or updated, it moves each issue
+   the PR closes to the done column of its board. Issues it only references (`Refs #n`) stay
+   put. With **Copy manually**, it lists the moves for you to make instead. Moving cards needs
+   the `project` scope on your `gh` token (`gh auth refresh -s project`).
 
-**Guarantees:** it never pushes, creates or edits a PR without asking first, and never
-merges, force-pushes, rebases or commits. It never claims tests passed without evidence. It
+**Guarantees:** it never pushes, creates or edits a PR, or moves an issue on the board,
+without asking first, and never merges, force-pushes, rebases or commits. It never claims tests passed without evidence. It
 adds no `Co-Authored-By` or "Generated with Claude Code" line, and removes one from a PR it
 updates.
 

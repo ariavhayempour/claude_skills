@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Draft a pull request from every commit on the current branch (title, Summary, Changes, Testing, Notes for reviewers), link the issues it closes, run pre-flight checks for uncommitted work and leftovers like debug prints or secrets, then create it with gh or update the branch's existing PR after the user confirms. Use when the user runs /personal:pull-request or asks to open, create, draft, write up, or describe a PR / pull request, or to update a PR's description, even if they just say "PR this branch" or "ship this for review".
+description: Draft a pull request from every commit on the current branch (title, Summary, Changes, Testing, Notes for reviewers), link the issues it closes, run pre-flight checks for uncommitted work and leftovers like debug prints or secrets, then create it with gh or update the branch's existing PR after the user confirms, and move the issues it closes to the done column of their project board. Use when the user runs /personal:pull-request or asks to open, create, draft, write up, or describe a PR / pull request, or to update a PR's description, even if they just say "PR this branch" or "ship this for review".
 argument-hint: '[base branch] [extra context for reviewers]'
 allowed-tools: Bash(git *) Bash(gh *) Bash(mktemp *) Read Glob Grep AskUserQuestion
 ---
@@ -9,9 +9,9 @@ allowed-tools: Bash(git *) Bash(gh *) Bash(mktemp *) Read Glob Grep AskUserQuest
 
 Read everything this branch adds on top of its base, then write a PR that a reviewer can
 understand without opening the commits. Show the draft to the user before anything is created
-or changed on GitHub. Invoking this skill is permission to **draft**. Pushing the branch and
-creating or editing the PR wait for the user's approval in Phase 6. It is never permission to
-merge, force-push, rebase, or commit.
+or changed on GitHub. Invoking this skill is permission to **draft**. Pushing the branch,
+creating or editing the PR, and moving issues on the board wait for the user's approval in
+Phase 6. It is never permission to merge, force-push, rebase, or commit.
 
 ## Current state
 
@@ -99,6 +99,42 @@ that turn out to be PRs or don't exist.
   together with the Testing question in Phase 5, so the user is asked only once.
 
 Only `Closes`/`Fixes` auto-closes an issue on merge, so don't use it for partial work.
+
+**Board status.** For each issue the PR will close, find the project boards it sits on, so
+Phase 7 can move it to the done column once the PR exists. Issues marked `Refs #n` stay where
+they are: the PR is only part of their work.
+
+```bash
+gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<n> -f query='
+query($owner: String!, $repo: String!, $n: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $n) {
+      projectItems(first: 20) {
+        nodes {
+          project {
+            number title closed
+            owner { ... on User { login } ... on Organization { login } }
+            field(name: "Status") { ... on ProjectV2SingleSelectField { options { name } } }
+          }
+          fieldValueByName(name: "Status") {
+            ... on ProjectV2ItemFieldSingleSelectValue { name }
+          }
+        }
+      }
+    }
+  }
+}'
+```
+
+For each open board (`closed: false`) that has a `Status` field, pick the done column: the
+option named `Done`, `Completed`, `Complete`, `Closed`, `Shipped` or `Released`
+(case-insensitive). If exactly one option matches, use it. If none or several match, ask which
+column means done, listing the board's options, in the Phase 5 question. Skip a board where
+the issue is already in that column, and skip the issue if it's on no board.
+
+If the query fails because the token lacks the `read:project` scope, don't block the PR. Note
+it in the pre-flight list and tell the user to run `! gh auth refresh -s project` so the
+issues can be moved.
 
 ## Phase 4: Title
 
@@ -194,8 +230,9 @@ attribution that slipped in.
 
 Show the full draft (title and body) and the pre-flight list, then ask with `AskUserQuestion`.
 The question must stand on its own: name the branch, the base, and the number of commits, and
-say whether the branch still needs pushing. Put the full title and body in each option's
-`preview`.
+say whether the branch still needs pushing. If Phase 3 found closed issues on a board, the
+question also names each move ("and move #42 to Done on Roadmap"). Approving the create or
+update approves those moves. Put the full title and body in each option's `preview`.
 
 **No PR exists yet:**
 
@@ -233,7 +270,24 @@ If the existing PR is closed or merged, don't edit it. Say so and offer to creat
 
 Add `--label`, `--reviewer`, or `--assignee` only when the user names them.
 
-## Phase 7: If gh fails
+## Phase 7: Move closed issues on the board
+
+After the PR is created or updated, move each issue it closes to the done column Phase 3
+picked, one call per issue per board:
+
+```bash
+gh project item-edit <project number> --owner <project owner login> \
+  --url <issue url> --field "Status" --value "<done option>"
+```
+
+Report each move (`#42 → Done on Roadmap`) after the PR URL. Skip this phase for **Copy
+manually**, since no PR exists yet. Instead, list the moves for the user to make by hand.
+
+If a move fails because the token lacks the `project` scope, don't retry. Tell the user to run
+`! gh auth refresh -s project` and offer to make the moves afterwards. Any other failure goes
+through Phase 8.
+
+## Phase 8: If gh fails
 
 Read the error and fix the cause: not authenticated (`gh auth status`), the branch isn't pushed,
 a base that doesn't exist on the remote, or a PR that already exists (switch to update). Retry
@@ -248,6 +302,8 @@ has no GitHub remote, fall back to **Copy manually**.
 | Claim tests passed without evidence | Ask the user, or write "Not tested yet" |
 | Invent a motivation | Use commit bodies, issues, and the user's context, or describe only what changed |
 | Use `Closes #n` for partial work | `Refs #n`, and ask when unsure |
+| Move a `Refs #n` issue to done | Move only the issues the PR closes |
+| Guess the done column when the board's options are unclear | Ask, listing the board's options |
 | Push, create, or edit before approval | Phase 6 question first, every time |
 | Force-push, rebase, merge, or commit | Report the problem and let the user decide |
 | Draft over a secret or conflict marker | Stop at pre-flight and ask |
